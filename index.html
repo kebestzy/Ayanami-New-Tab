@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Ayanami</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="settings-core.js"></script>
+</head>
+<body>
+  <div class="veil" aria-hidden="true"></div>
+  <main class="stage">
+    <section class="clock" aria-label="Current date and time">
+      <div class="time"><span id="hours">00</span><span class="colon">:</span><span id="minutes">00</span><span id="period" class="period" hidden></span></div>
+      <div id="date" class="date"></div>
+      <div id="weekday" class="weekday"></div>
+    </section>
+
+    <form id="search-form" class="search" role="search">
+      <label class="sr-only" for="query">Search the web</label>
+      <svg class="search-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.3 4.3"></path></svg>
+      <input id="query" type="search" placeholder="" autocomplete="off" autofocus>
+      <button class="search-submit" type="submit" aria-label="Search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"></path></svg>
+      </button>
+    </form>
+
+    <nav id="shortcuts" class="shortcuts" aria-label="Shortcuts"></nav>
+    <footer class="footer"><span>AYANAMI</span><span class="footer-dot">·</span><span>STAY A LITTLE LONGER</span></footer>
+  </main>
+
+  <button id="settings-open" class="settings-open" title="Settings" aria-label="Open settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"></path></svg>
+  </button>
+
+  <dialog id="settings" class="settings settings-dashboard" aria-labelledby="settings-title" aria-describedby="settings-description">
+    <form method="dialog" class="settings-head"><div><p class="eyebrow">AYANAMI · PREFERENCES</p><h2 id="settings-title">Settings</h2><p id="settings-description" class="dashboard-intro">Manage shortcuts, icons, and appearance. Your home page layout stays unchanged.</p></div><button id="close-settings" type="button" class="close" aria-label="Close settings">×</button></form>
+    <nav class="dashboard-tabs" role="tablist" aria-label="Settings sections">
+      <button id="shortcuts-tab" type="button" role="tab" class="dashboard-tab active" aria-selected="true" aria-controls="shortcuts-panel" tabindex="0" data-panel="shortcuts-panel">Shortcuts & icons</button>
+      <button id="appearance-tab" type="button" role="tab" class="dashboard-tab" aria-selected="false" aria-controls="appearance-panel" tabindex="-1" data-panel="appearance-panel">Appearance</button>
+      <button id="data-tab" type="button" role="tab" class="dashboard-tab" aria-selected="false" aria-controls="data-panel" tabindex="-1" data-panel="data-panel">Backup & data</button>
+    </nav>
+    <section id="shortcuts-panel" class="dashboard-panel active" role="tabpanel" aria-labelledby="shortcuts-tab" tabindex="0">
+      <div class="setting-row"><div><label for="engine">Search engine</label><p>Choose where searches go.</p></div><select id="engine"><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select></div>
+      <div class="setting-row"><div><label for="clock-format">Clock format</label><p>12-hour or 24-hour time.</p></div><select id="clock-format"><option value="24">24-hour</option><option value="12">12-hour</option></select></div>
+      <div class="setting-row"><div><label for="labels">Shortcut labels</label><p>Show names under shortcut icons.</p></div><input id="labels" type="checkbox" checked></div>
+      <div class="settings-shortcuts"><div class="shortcut-heading"><div><label>Shortcut manager</label><p>Edit links and customize each icon individually.</p></div><button id="add-shortcut" type="button" class="add">+ Add</button></div><div id="shortcut-editor" class="editor-list"></div></div>
+    </section>
+    <section id="appearance-panel" class="dashboard-panel" role="tabpanel" aria-labelledby="appearance-tab" tabindex="0" hidden>
+      <p class="section-note">These controls are separate from icon styling. Default values preserve the current home page appearance.</p>
+      <div class="setting-row"><div><label for="card-opacity">Shortcut background opacity</label><p>Background behind each icon.</p></div><output id="card-opacity-value">0%</output></div><input id="card-opacity" class="range" type="range" min="0" max="40" step="1" value="0">
+      <div class="setting-row"><div><label for="card-blur">Shortcut background blur</label><p>Glass effect behind the icon.</p></div><output id="card-blur-value">0px</output></div><input id="card-blur" class="range" type="range" min="0" max="24" step="1" value="0">
+      <div class="setting-row"><div><label for="card-radius">Shortcut background radius</label><p>Corner rounding, independently adjustable.</p></div><output id="card-radius-value">0px</output></div><input id="card-radius" class="range" type="range" min="0" max="24" step="1" value="0">
+      <div class="setting-row"><div><label for="search-opacity">Search bar opacity</label><p>Changes only the search bar background.</p></div><output id="search-opacity-value">7.5%</output></div><input id="search-opacity" class="range" type="range" min="0" max="30" step="0.5" value="7.5">
+      <div class="setting-row"><div><label for="search-blur">Search bar blur</label><p>Independent from shortcut icon effects.</p></div><output id="search-blur-value">12px</output></div><input id="search-blur" class="range" type="range" min="0" max="24" step="1" value="12">
+      <div class="setting-row"><div><label for="accent">Accent color</label><p>Accent for focus and subtle highlights.</p></div><input id="accent" type="color" value="#b4dcff"></div>
+      <div class="setting-row"><div><label for="hover-effect">Shortcut hover</label><p>Animation when pointing at a shortcut.</p></div><select id="hover-effect"><option value="lift">Lift</option><option value="glow">Glow</option><option value="scale">Scale</option><option value="none">None</option></select></div>
+      <div class="settings-shortcuts wallpaper-controls"><div class="shortcut-heading"><div><label>Wallpaper override</label><p>Optional. Leave empty to keep the current wallpaper.</p></div><button id="clear-wallpaper" type="button" class="secondary">Clear</button></div><div class="wallpaper-fields"><input id="wallpaper-url" class="editor-input" type="url" placeholder="Direct image URL" aria-label="Wallpaper image URL"><input id="wallpaper-file" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose local wallpaper"></div><p class="section-note">Local wallpaper: PNG/JPEG/WebP, maximum 3 MB. The default wallpaper stays unchanged unless you choose one.</p></div>
+    </section>
+    <section id="data-panel" class="dashboard-panel" role="tabpanel" aria-labelledby="data-tab" tabindex="0" hidden>
+      <p class="section-note">Export includes settings and imported local icons. Import validates the file before applying it.</p>
+      <div class="data-actions"><button id="export-settings" type="button" class="secondary">Export backup (.json)</button><button id="import-settings" type="button" class="secondary">Import backup (.json)</button><input id="import-file" type="file" accept="application/json,.json" hidden></div>
+      <div class="setting-row"><div><label>Reset defaults</label><p>Restore the original settings and six default shortcuts.</p></div><button id="reset" type="button" class="secondary">Reset</button></div>
+      <p class="section-note">Local image files are stored in extension settings. Very large files are rejected to keep storage reliable.</p>
+    </section>
+    <div class="settings-actions"><button id="cancel-settings" type="button" class="secondary">Cancel</button><button id="save" type="button" class="primary">Save changes</button></div>
+    <p id="settings-status" class="status" role="status" aria-live="polite"></p>
+  </dialog>
+    <script src="app.js"></script>
+</body>
+</html>
