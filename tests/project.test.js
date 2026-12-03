@@ -52,9 +52,57 @@ test('keyboard focus is visible and motion preference is respected', () => {
 });
 
 test('save validates shortcut URLs and reports errors rather than filtering data away', () => {
-  assert.match(app, /function validateShortcutUrls\(\)/);
+  assert.match(app, /function validateEditor\(\)/);
   assert.match(app, /No shortcuts were removed/);
+  assert.match(app, /Shortcut \$\{index \+ 1\} image URL must start with http:\/\/ or https:\/\/.|image URL must start with http:\/\/ or https:\/\/, or be cleared/);
+  assert.match(app, /NUMBER_FIELDS = \[\['size', 16, 64\], \['opacity', 0, 100\], \['blur', 0, 5\]\]/);
   assert.doesNotMatch(app, /shortcuts\.map\([\s\S]{0,500}?\.filter\(s\s*=>\s*safeUrl/);
+});
+
+test('save validates a cloned candidate before touching the open draft', () => {
+  assert.match(app, /const candidate = JSON\.parse\(JSON\.stringify\(draftSettings\)\)/);
+  assert.match(app, /applyEditorTo\(candidate\)/);
+  assert.match(app, /next = validateImportedSettings\(candidate\)/);
+  assert.doesNotMatch(app, /draftSettings\.shortcuts\[index\]\.url = input\.value\.trim\(\)/);
+});
+
+test('validation reveals the panel of the first invalid field', () => {
+  assert.match(app, /const panel = first\.input\.closest\('\.dashboard-panel'\)/);
+  assert.match(app, /if \(panel && panel\.hidden\) setActiveTab\(panel\.id\)/);
+  assert.match(app, /input\.setAttribute\('aria-invalid'/);
+});
+
+test('editor keeps keyboard focus through reorder, delete and save', () => {
+  assert.match(app, /const movedButtonDisabled = to \+ delta < 0 \|\| to \+ delta >= draftSettings\.shortcuts\.length/);
+  assert.match(app, /const control = movedButtonDisabled \? \(delta < 0 \? 'move-down' : 'move-up'\)/);
+  assert.match(app, /const fallbackIndex = Math\.min\(index, draftSettings\.shortcuts\.length - 1\)/);
+  assert.match(app, /const restoreFocus = document\.activeElement === saveButton/);
+  assert.match(app, /if \(restoreFocus\) saveButton\?\.focus\(\)/);
+});
+
+test('status sits inside the sticky action bar with an error style', () => {
+  assert.match(html, /<div class="settings-actions"><p id="settings-status" class="status" role="status" aria-live="polite"><\/p><div class="settings-buttons">/);
+  assert.match(css, /\.settings-actions \.status\{flex:1/);
+  assert.match(css, /\.status\.is-error\{color:/);
+  assert.match(app, /status\.classList\.toggle\('is-error', kind === 'error'\)/);
+});
+
+test('panel headings use real heading elements and ranges expose value text', () => {
+  assert.doesNotMatch(html, /<label>Shortcut manager<\/label>/);
+  assert.match(html, /<h3 class="shortcut-heading-title">Shortcut manager<\/h3>/);
+  assert.match(html, /<h3 class="heading-title">Reset defaults<\/h3>/);
+  assert.match(app, /input\.setAttribute\('aria-valuetext'/);
+});
+
+test('letter fallback is styled at the configured icon size', () => {
+  assert.match(css, /\.shortcut-icon \.fallback-letter\{[\s\S]{0,220}font-size:calc\(var\(--icon-size,32px\) \* \.52\)/);
+  assert.match(app, /Array\.from\(\(item\.name \|\| '\?'\)\.trim\(\) \|\| '\?'\)\[0\]\.toUpperCase\(\)/);
+});
+
+test('a removed storage key falls back to defaults and a failed wallpaper clears the background', () => {
+  assert.match(app, /changes\.ayanamiSettings\.newValue \?\? DEFAULTS/);
+  assert.doesNotMatch(app, /const newValue = changes\.ayanamiSettings\.newValue;\n\s+if \(!newValue\) return;/);
+  assert.match(app, /image\.onerror = \(\) => \{[\s\S]{0,160}removeProperty\('background-image'\)/);
 });
 
 test('README embeds the project screenshot from a tracked image asset', () => {
@@ -72,4 +120,23 @@ test('the restored page stylesheet contains its layout and full wallpaper treatm
 
 test('the obsolete mutating patch generator is not part of the runtime', () => {
   assert.equal(fs.existsSync(path.join(root, 'patch.py')), false);
+});
+
+test('cross-tab changes are reconciled when the dialog closes or a save races', () => {
+  assert.match(app, /function closeSettings\(\)[\s\S]{0,500}renderShortcuts\(\)/);
+  assert.match(app, /if \(savePending\) saveConflictSeen = true/);
+  assert.match(app, /Another tab saved newer settings during this save/);
+  assert.match(app, /externalConflict = false;\n\s+commitSaved\(\);/);
+});
+
+test('storage read failures render defaults behind a retryable banner', () => {
+  assert.match(app, /function showLoadError\(message\)/);
+  assert.match(app, /#load-retry/);
+  assert.match(html, /id="load-error" class="load-error" role="alert" hidden/);
+  assert.match(html, /id="load-error-message"/);
+});
+
+test('dark favicons get a light halo so they stay legible on the wallpaper', () => {
+  assert.match(css, /\.shortcut-icon img\{[\s\S]{0,260}drop-shadow\(0 0 1px rgba\(255,255,255,\.95\)\)/);
+  assert.match(css, /\.icon-preview\{[\s\S]{0,160}drop-shadow\(0 0 3px rgba\(255,255,255,\.4\)\)/);
 });

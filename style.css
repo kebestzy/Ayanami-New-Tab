@@ -350,3 +350,54 @@
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .colon{animation:none!important}
 }
+
+/* Icon contrast: a faint light halo keeps dark favicons legible on dark wallpapers. */
+.shortcut-icon img{
+  filter: var(--icon-filter,saturate(1)) blur(var(--icon-blur,0px))
+    drop-shadow(0 0 1px rgba(255,255,255,.95))
+    drop-shadow(0 0 3px rgba(255,255,255,.45))
+}
+.icon-preview{
+  filter: drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 3px rgba(255,255,255,.4))
+}
+.load-error{
+  position:fixed;z-index:4;top:14px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:12px;max-width:min(600px,calc(100vw - 24px));
+  padding:10px 12px 10px 16px;border:1px solid rgba(240,198,116,.45);border-radius:12px;
+  background:rgba(38,26,10,.94);color:#ffe9c2;font-size:12.5px;line-height:1.4;
+  box-shadow:0 12px 32px rgba(0,0,0,.4)
+}
+.load-retry{
+  flex:none;border:1px solid rgba(255,233,194,.4);border-radius:8px;
+  background:rgba(255,255,255,.08);color:#ffe9c2;font:inherit;font-size:12px;
+  padding:5px 10px;cursor:pointer
+}
+.load-retry:hover{background:rgba(255,255,255,.16)}
+.load-retry:focus-visible{outline:2px solid #ffd9a0;outline-offset:2px}
+
+/* Sticky action bar: status lives in the bar, errors are red, invalid fields marked. */
+.settings-actions{align-items:center}
+.settings-actions .status{flex:1;min-height:0;margin:0;padding:0;color:rgba(229,240,255,.78)}
+.status.is-error{color:#ffc9c9}
+.settings-buttons{display:flex;flex:none;gap:10px}
+.shortcut-heading-title,.heading-title{margin:0;font-size:13px;font-weight:500;color:#f5f7ff}
+.shortcut-editor-row.has-error{border-color:rgba(239,155,155,.55)!important;background:rgba(239,80,80,.08)!important}
+.editor-input.is-invalid{border-color:rgba(239,155,155,.7)!important;box-shadow:0 0 0 2px rgba(239,80,80,.15)}
+@media(max-width:640px){
+  .settings-actions{flex-wrap:wrap}
+  .settings-actions .status{order:2;flex-basis:100%}
+  .settings-buttons{margin-left:auto}
+}
+
+/* Letter fallback follows the icon size so it stays legible at every setting. */
+.shortcut-icon .fallback-letter{
+  width:var(--icon-size,32px);height:var(--icon-size,32px);
+  display:grid;place-items:center;font-size:calc(var(--icon-size,32px) * .52);
+  font-weight:600;line-height:1;color:rgba(255,255,255,.94);text-shadow:0 2px 8px rgba(0,0,0,.5)
+}
+
+/* Footer contrast against the dark wallpaper (was 4.06:1, now >= 6:1). */
+.footer{color:rgba(255,255,255,.58)}
+
+/* Keep focused fields clear of the sticky tab strip and action bar when the panel scrolls. */
+.settings-dashboard{scroll-padding-top:64px;scroll-padding-bottom:96px}

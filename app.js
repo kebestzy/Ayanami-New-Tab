@@ -22,6 +22,7 @@ let draftSettings = null;
 let settingsLoaded = false;
 let loadFailed = false;
 let savePending = false;
+let saveConflictSeen = false;
 let externalConflict = false;
 let pendingReads = 0;
 let pendingSaveCandidate = null;
@@ -33,23 +34,32 @@ let wallpaperRenderToken = 0;
 const editorKeys = new WeakMap();
 const iconReadTokens = new WeakMap();
 
-function setStatus(message) {
-  $('#settings-status').textContent = message;
+function setStatus(message, kind = 'info') {
+  const status = $('#settings-status');
+  if (!status) return;
+  let text = message;
+  if (externalConflict && message && !/another tab/i.test(message)) {
+    text = `${message} Settings changed in another tab; close and reopen Settings before saving.`;
+  }
+  status.textContent = text;
+  status.classList.toggle('is-error', kind === 'error');
 }
 
 function updateSaveAvailability() {
   const open = $('#settings-open');
   if (open) open.disabled = !settingsLoaded && !loadFailed;
   const save = $('#save');
-  if (save) save.disabled = !settingsLoaded || loadFailed || pendingReads > 0 || savePending || externalConflict;
+  if (save) {
+    save.disabled = !settingsLoaded || loadFailed || pendingReads > 0 || savePending || externalConflict;
+    save.setAttribute('aria-busy', String(savePending || pendingReads > 0));
+  }
   const cancel = $('#cancel-settings');
   const close = $('#close-settings');
   if (cancel) cancel.disabled = savePending;
   if (close) close.disabled = savePending;
-  for (const region of document.querySelectorAll('.dashboard-tabs, .dashboard-panel, .settings-actions')) {
+  for (const region of document.querySelectorAll('.settings-buttons')) {
     region.inert = savePending;
   }
-  dialog?.setAttribute('aria-busy', String(savePending || pendingReads > 0));
 }
 
 function beginPendingRead() {
@@ -85,7 +95,7 @@ function setActiveTab(panelId, focus = false) {
 
 function updateClock() {
   const now = new Date();
-  const locale = navigator.language || 'id-ID';
+  const locale = navigator.language || 'en-US';
   const parts = new Intl.DateTimeFormat(locale, {
     hour: '2-digit',
     minute: '2-digit',
@@ -113,7 +123,8 @@ function setWallpaperBackground(source) {
   };
   image.onerror = () => {
     if (token !== wallpaperRenderToken) return;
-    if (dialog.open) setStatus('The wallpaper could not be loaded. Check the image URL or choose another file.');
+    document.body.style.removeProperty('background-image');
+    if (dialog.open) setStatus('The wallpaper could not be loaded. Check the image URL or choose another file.', 'error');
   };
   image.src = source;
 }
@@ -169,7 +180,7 @@ function makeIconNode(item, config = settings) {
     if (iconConfig.fallback === 'letter') {
       const letter = document.createElement('span');
       letter.className = 'fallback-letter';
-      letter.textContent = (item.name || '?').charAt(0).toUpperCase();
+      letter.textContent = Array.from((item.name || '?').trim() || '?')[0].toUpperCase();
       letter.setAttribute('aria-hidden', 'true');
       span.appendChild(letter);
     } else {
@@ -285,11 +296,10 @@ function renderEditor(focusTarget = null) {
     url.placeholder = 'https://example.com/';
     let preview;
     url.addEventListener('input', () => {
-      item.url = url.value;
-      if (safeUrl(url.value)) {
-        url.setCustomValidity('');
-        row.classList.remove('has-error');
-      }
+      if (url.classList.contains('is-invalid') && safeUrl(url.value)) markInvalid(url, '');
+    });
+    url.addEventListener('change', () => {
+      item.url = url.value.trim();
       if (config.source === 'favicon' && preview) {
         const faviconUrl = faviconUrlFromShortcut(url.value);
         if (faviconUrl) {
@@ -314,8 +324,11 @@ function renderEditor(focusTarget = null) {
       button.dataset.editorControl = delta < 0 ? 'move-up' : 'move-down';
       button.disabled = index + delta < 0 || index + delta >= draftSettings.shortcuts.length;
       button.addEventListener('click', () => {
-        [draftSettings.shortcuts[index], draftSettings.shortcuts[index + delta]] = [draftSettings.shortcuts[index + delta], draftSettings.shortcuts[index]];
-        renderEditor({ key, control: button.dataset.editorControl });
+        const to = index + delta;
+        [draftSettings.shortcuts[index], draftSettings.shortcuts[to]] = [draftSettings.shortcuts[to], draftSettings.shortcuts[index]];
+        const movedButtonDisabled = to + delta < 0 || to + delta >= draftSettings.shortcuts.length;
+        const control = movedButtonDisabled ? (delta < 0 ? 'move-down' : 'move-up') : button.dataset.editorControl;
+        renderEditor({ key, control });
       });
       order.appendChild(button);
     }
@@ -329,9 +342,13 @@ function renderEditor(focusTarget = null) {
     remove.dataset.editorControl = 'remove';
     remove.addEventListener('click', () => {
       draftSettings.shortcuts.splice(index, 1);
-      renderEditor();
-      const next = host.querySelector('[data-editor-control="remove"]') || $('#add-shortcut');
-      next?.focus();
+      const fallbackIndex = Math.min(index, draftSettings.shortcuts.length - 1);
+      if (fallbackIndex >= 0) {
+        renderEditor({ key: getEditorKey(draftSettings.shortcuts[fallbackIndex]), control: 'remove' });
+      } else {
+        renderEditor();
+        $('#add-shortcut')?.focus();
+      }
     });
 
     const controls = document.createElement('div');
@@ -411,7 +428,7 @@ function renderEditor(focusTarget = null) {
       const selected = file.files?.[0];
       if (!selected) return;
       if (!/^image\/(png|jpeg|webp|gif|svg\+xml)$/i.test(selected.type) || selected.size > MAX_ICON_BYTES) {
-        setStatus('Choose a PNG, JPEG, WebP, GIF, or SVG icon no larger than 512 KB.');
+        setStatus('Choose a PNG, JPEG, WebP, GIF, or SVG icon no larger than 512 KB.', 'error');
         file.value = '';
         return;
       }
@@ -430,12 +447,12 @@ function renderEditor(focusTarget = null) {
           setStatus('Local icon loaded. Save changes to keep it.');
           renderEditor({ key, control: 'source' });
         } catch (error) {
-          setStatus(error.message || 'Could not load that icon.');
+          setStatus(error.message || 'Could not load that icon.', 'error');
         } finally {
           finishPendingRead();
         }
       };
-      reader.onerror = () => { setStatus('Could not read that icon file.'); finishPendingRead(); };
+      reader.onerror = () => { setStatus('Could not read that icon file.', 'error'); finishPendingRead(); };
       reader.onabort = () => finishPendingRead();
       reader.readAsDataURL(selected);
     });
@@ -485,7 +502,11 @@ function updateRangeLabels() {
   for (const [id, suffix] of [
     ['card-opacity', '%'], ['card-blur', 'px'], ['card-radius', 'px'],
     ['search-opacity', '%'], ['search-blur', 'px']
-  ]) $(`#${id}-value`).textContent = `${$(`#${id}`).value}${suffix}`;
+  ]) {
+    const input = $(`#${id}`);
+    $(`#${id}-value`).textContent = `${input.value}${suffix}`;
+    input.setAttribute('aria-valuetext', `${input.value}${suffix}`);
+  }
 }
 
 function openSettings() {
@@ -505,66 +526,142 @@ function closeSettings() {
   wallpaperReadToken += 1;
   importReadToken += 1;
   $('#import-file').value = '';
+  $('#wallpaper-file').value = '';
+  if (settingsLoaded) {
+    renderShortcuts();
+    updateClock();
+  }
   updateSaveAvailability();
 }
 
-function validateShortcutUrls() {
-  const wallpaperUrl = $('#wallpaper-url');
-  if (!wallpaperUrl.checkValidity()) {
-    setStatus('Enter a valid wallpaper URL starting with http:// or https://, or clear the field.');
-    wallpaperUrl.reportValidity();
-    return false;
-  }
-  let firstInvalid = null;
+const NUMBER_FIELDS = [['size', 16, 64], ['opacity', 0, 100], ['blur', 0, 5]];
+
+function editorControl(row, name) {
+  return row.querySelector(`[data-editor-control="${name}"]`);
+}
+
+function markInvalid(input, message) {
+  if (!input) return;
+  input.setCustomValidity(message);
+  input.setAttribute('aria-invalid', message ? 'true' : 'false');
+  input.classList.toggle('is-invalid', Boolean(message));
+  input.closest('.shortcut-editor-row')?.classList.toggle('has-error', Boolean(message));
+}
+
+function validateEditor() {
+  const problems = [];
+  const wallpaper = $('#wallpaper-url');
+  const wallpaperRaw = wallpaper.value.trim();
+  const wallpaperOk = !wallpaperRaw || Boolean(safeUrl(wallpaperRaw));
+  markInvalid(wallpaper, wallpaperOk ? '' : 'Enter a full image URL starting with http:// or https://, or clear the field.');
+  if (!wallpaperOk) problems.push({ input: wallpaper, message: 'Wallpaper URL must start with http:// or https://, or be cleared.' });
+
+  [...$('#shortcut-editor').querySelectorAll('.shortcut-editor-row')].forEach((row, index) => {
+    const label = `Shortcut ${index + 1}`;
+
+    const urlInput = editorControl(row, 'url');
+    const urlOk = Boolean(safeUrl(urlInput.value));
+    markInvalid(urlInput, urlOk ? '' : 'Enter a complete address starting with http:// or https://.');
+    if (!urlOk) problems.push({ input: urlInput, message: `${label} needs a valid HTTP or HTTPS URL. No shortcuts were removed.` });
+
+    const remoteInput = editorControl(row, 'remote-url');
+    const remoteRaw = remoteInput.value.trim();
+    const remoteOk = !remoteRaw || Boolean(safeUrl(remoteRaw));
+    markInvalid(remoteInput, remoteOk ? '' : 'Enter a complete image URL starting with http:// or https://, or clear the field.');
+    if (!remoteOk) problems.push({ input: remoteInput, message: `${label} image URL must start with http:// or https://, or be cleared.` });
+
+    for (const [control, min, max] of NUMBER_FIELDS) {
+      const input = editorControl(row, control);
+      const value = Number(input.value);
+      const ok = input.value.trim() !== '' && Number.isFinite(value) && value >= min && value <= max;
+      markInvalid(input, ok ? '' : `Enter a number from ${min} to ${max}.`);
+      if (!ok) problems.push({ input, message: `${label} ${control} must be a number from ${min} to ${max}.` });
+    }
+  });
+
+  return problems;
+}
+
+function applyEditorTo(target) {
+  target.engine = $('#engine').value;
+  target.clockFormat = $('#clock-format').value;
+  target.labels = $('#labels').checked;
+
+  const appearance = target.appearance;
+  for (const [id, key] of [
+    ['card-opacity', 'cardOpacity'], ['card-blur', 'cardBlur'], ['card-radius', 'cardRadius'],
+    ['search-opacity', 'searchOpacity'], ['search-blur', 'searchBlur']
+  ]) appearance[key] = Number($(`#${id}`).value);
+  appearance.accent = $('#accent').value;
+  appearance.hoverEffect = $('#hover-effect').value;
+  const wallpaperRaw = $('#wallpaper-url').value.trim();
+  appearance.wallpaperUrl = wallpaperRaw ? safeUrl(wallpaperRaw) : '';
+  if (appearance.wallpaperUrl) appearance.wallpaperDataUrl = '';
+
   const rows = [...$('#shortcut-editor').querySelectorAll('.shortcut-editor-row')];
   rows.forEach((row, index) => {
-    const input = row.querySelector('[data-editor-control="url"]');
-    const valid = Boolean(safeUrl(input.value));
-    input.setCustomValidity(valid ? '' : 'Enter a complete address starting with http:// or https://.');
-    row.classList.toggle('has-error', !valid);
-    if (!valid && !firstInvalid) firstInvalid = { input, index };
-    if (draftSettings.shortcuts[index]) draftSettings.shortcuts[index].url = input.value.trim();
+    const item = target.shortcuts[index];
+    if (!item) return;
+    const value = (control) => editorControl(row, control)?.value ?? '';
+    item.name = value('name').trim().slice(0, 24) || 'Shortcut';
+    item.url = safeUrl(value('url')) || item.url;
+    const config = item.iconConfig;
+    config.source = value('source');
+    config.style = value('style');
+    config.fit = value('fit');
+    config.fallback = value('fallback');
+    config.size = Number(value('size'));
+    config.opacity = Number(value('opacity'));
+    config.blur = Number(value('blur'));
+    const remoteRaw = value('remote-url').trim();
+    config.url = remoteRaw ? safeUrl(remoteRaw) : '';
+    if (config.source === 'url' && !config.url) config.source = 'favicon';
+    if (config.source === 'local' && !config.dataUrl) config.source = 'favicon';
+    if (config.source !== 'local') config.dataUrl = '';
   });
-  if (firstInvalid) {
-    setStatus(`Shortcut ${firstInvalid.index + 1} needs a valid HTTP or HTTPS URL. No shortcuts were removed.`);
-    firstInvalid.input.reportValidity();
-    return false;
-  }
-  return true;
+
+  return target;
 }
 
 function saveSettings() {
   if (!draftSettings || !settingsLoaded || loadFailed || savePending || pendingReads > 0 || externalConflict) return;
-  if (!validateShortcutUrls()) return;
 
-  draftSettings.engine = $('#engine').value;
-  draftSettings.clockFormat = $('#clock-format').value;
-  draftSettings.labels = $('#labels').checked;
-  draftSettings.appearance = {
-    ...draftSettings.appearance,
-    cardOpacity: Number($('#card-opacity').value),
-    cardBlur: Number($('#card-blur').value),
-    cardRadius: Number($('#card-radius').value),
-    searchOpacity: Number($('#search-opacity').value),
-    searchBlur: Number($('#search-blur').value),
-    accent: $('#accent').value,
-    hoverEffect: $('#hover-effect').value
-  };
-
-  let next;
-  try {
-    next = validateImportedSettings(draftSettings);
-    const byteSize = estimateBytes(next);
-    if (byteSize > STORAGE_BUDGET_BYTES) {
-      setStatus(`Settings use ${(byteSize / (1024 * 1024)).toFixed(2)} MiB; the safe limit is 7 MiB. Reduce local icons or wallpaper before saving.`);
-      return;
-    }
-  } catch (error) {
-    setStatus(`Could not save settings: ${error.message}`);
+  const problems = validateEditor();
+  if (problems.length) {
+    const first = problems[0];
+    const panel = first.input.closest('.dashboard-panel');
+    if (panel && panel.hidden) setActiveTab(panel.id);
+    setStatus(first.message, 'error');
+    first.input.focus();
+    first.input.reportValidity();
     return;
   }
 
+  const saveButton = $('#save');
+  const restoreFocus = document.activeElement === saveButton;
+  const candidate = JSON.parse(JSON.stringify(draftSettings));
+  applyEditorTo(candidate);
+
+  let next;
+  try {
+    next = validateImportedSettings(candidate);
+    const byteSize = estimateBytes(next);
+    if (byteSize > STORAGE_BUDGET_BYTES) {
+      setStatus(`Settings use ${(byteSize / (1024 * 1024)).toFixed(2)} MiB; the safe limit is 7 MiB. Reduce local icons or wallpaper before saving.`, 'error');
+      return;
+    }
+  } catch (error) {
+    setStatus(`Could not save settings: ${error.message}`, 'error');
+    return;
+  }
+
+  const settle = () => {
+    updateSaveAvailability();
+    if (restoreFocus) saveButton?.focus();
+  };
+
   savePending = true;
+  saveConflictSeen = false;
   pendingSaveCandidate = next;
   updateSaveAvailability();
   setStatus('Saving settings…');
@@ -572,19 +669,44 @@ function saveSettings() {
     savePending = false;
     pendingSaveCandidate = null;
     if (chrome.runtime.lastError) {
-      setStatus(`Could not save settings: ${chrome.runtime.lastError.message}`);
-      updateSaveAvailability();
+      saveConflictSeen = false;
+      setStatus(`Could not save settings: ${chrome.runtime.lastError.message}`, 'error');
+      settle();
       return;
     }
-    const committed = settingsSession.commit(next);
-    settings = committed.saved;
-    settingsLoaded = true;
-    renderShortcuts();
-    updateClock();
-    draftSettings = committed.draft;
-    populateSettings();
-    setStatus('Settings saved.');
-    updateSaveAvailability();
+    const commitSaved = () => {
+      const committed = settingsSession.commit(next);
+      settings = committed.saved;
+      settingsLoaded = true;
+      renderShortcuts();
+      updateClock();
+      draftSettings = committed.draft;
+      populateSettings();
+    };
+    if (!saveConflictSeen) {
+      commitSaved();
+      setStatus('Settings saved.');
+      settle();
+      return;
+    }
+    saveConflictSeen = false;
+    chrome.storage.local.get('ayanamiSettings', (data) => {
+      const stored = data?.ayanamiSettings;
+      if (!chrome.runtime.lastError && stored && !deepEqual(stored, next)) {
+        settings = settingsSession.receive(stored).saved;
+        settingsLoaded = true;
+        externalConflict = true;
+        renderShortcuts();
+        updateClock();
+        setStatus('Another tab saved newer settings during this save. Close and reopen Settings to keep them.', 'error');
+        settle();
+        return;
+      }
+      externalConflict = false;
+      commitSaved();
+      setStatus('Settings saved. Changes from another tab were overwritten; reopen Settings to review.');
+      settle();
+    });
   });
 }
 
@@ -602,7 +724,7 @@ function exportSettings() {
 function startImport(file) {
   if (!file) return;
   if (file.size > 8 * 1024 * 1024) {
-    setStatus('Backup is too large (maximum 8 MB).');
+    setStatus('Backup is too large (maximum 8 MB).', 'error');
     $('#import-file').value = '';
     return;
   }
@@ -623,7 +745,9 @@ function startImport(file) {
     populateSettings();
     setStatus('Backup loaded into the editor. Save changes to apply it.');
   }).catch((error) => {
-    if (draftSettings === draftAtStart && token === importReadToken) setStatus(`Import failed: ${error.message || 'Invalid backup file.'}`);
+    if (draftSettings === draftAtStart && token === importReadToken) {
+      setStatus(`Import failed: ${error.message || 'Invalid backup file.'}`, 'error');
+    }
   }).finally(() => {
     if (token === importReadToken) $('#import-file').value = '';
     finishPendingRead();
@@ -637,10 +761,10 @@ function onWallpaperUrlChange() {
   if (value && !safeUrl(value)) {
     $('#wallpaper-url').setCustomValidity('Enter a full image URL starting with http:// or https://.');
     $('#wallpaper-url').reportValidity();
-    setStatus('Wallpaper URL must start with http:// or https:// and point directly to an image.');
+    setStatus('Wallpaper URL must start with http:// or https:// and point directly to an image.', 'error');
     return;
   }
-  $('#wallpaper-url').setCustomValidity('');
+  markInvalid($('#wallpaper-url'), '');
   draftSettings.appearance.wallpaperUrl = value ? safeUrl(value) : '';
   draftSettings.appearance.wallpaperDataUrl = '';
   $('#wallpaper-file').value = '';
@@ -651,7 +775,7 @@ function onWallpaperFileChange() {
   const file = $('#wallpaper-file').files?.[0];
   if (!file || !draftSettings) return;
   if (!/^image\/(png|jpeg|webp)$/i.test(file.type) || file.size > MAX_WALLPAPER_BYTES) {
-    setStatus('Wallpaper must be PNG, JPEG, or WebP and no larger than 3 MB.');
+    setStatus('Wallpaper must be PNG, JPEG, or WebP and no larger than 3 MB.', 'error');
     $('#wallpaper-file').value = '';
     return;
   }
@@ -674,7 +798,7 @@ function onWallpaperFileChange() {
       finishPendingRead();
     }
   };
-  reader.onerror = () => { setStatus('Could not read the wallpaper file.'); finishPendingRead(); };
+  reader.onerror = () => { setStatus('Could not read the wallpaper file.', 'error'); finishPendingRead(); };
   reader.onabort = () => finishPendingRead();
   reader.readAsDataURL(file);
 }
@@ -747,7 +871,7 @@ $('#reset').addEventListener('click', () => {
 $('#export-settings').addEventListener('click', exportSettings);
 $('#import-settings').addEventListener('click', () => $('#import-file').click());
 $('#import-file').addEventListener('change', (event) => startImport(event.target.files?.[0]));
-$('#wallpaper-url').addEventListener('input', () => $('#wallpaper-url').setCustomValidity(''));
+$('#wallpaper-url').addEventListener('input', () => markInvalid($('#wallpaper-url'), ''));
 $('#wallpaper-url').addEventListener('change', onWallpaperUrlChange);
 $('#wallpaper-file').addEventListener('change', onWallpaperFileChange);
 $('#clear-wallpaper').addEventListener('click', () => {
@@ -763,14 +887,14 @@ $('#clear-wallpaper').addEventListener('click', () => {
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== 'local' || !changes.ayanamiSettings) return;
-  const newValue = changes.ayanamiSettings.newValue;
-  if (!newValue) return;
-      if (savePending && pendingSaveCandidate && deepEqual(newValue, pendingSaveCandidate)) return;
+  const newValue = changes.ayanamiSettings.newValue ?? DEFAULTS;
+  if (savePending && pendingSaveCandidate && deepEqual(newValue, pendingSaveCandidate)) return;
   if (deepEqual(newValue, settings)) return;
   const incoming = settingsSession.receive(newValue);
   settings = incoming.saved;
   settingsLoaded = true;
   loadFailed = false;
+  if (savePending) saveConflictSeen = true;
   if (draftSettings) {
     externalConflict = true;
     setStatus('Settings changed in another tab. Close and reopen Settings before saving to avoid overwriting those changes.');
@@ -781,24 +905,46 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   updateSaveAvailability();
 });
 
-setActiveTab('shortcuts-panel');
-updateSaveAvailability();
-setInterval(updateClock, 1000);
-chrome.storage.local.get('ayanamiSettings', (data) => {
-  if (chrome.runtime.lastError) {
-    loadFailed = true;
-    setStatus(`Could not read saved settings: ${chrome.runtime.lastError.message}`);
-  } else {
+function showLoadError(message) {
+  loadFailed = true;
+  settings = normalizeSettings(DEFAULTS);
+  settingsSession.replace(DEFAULTS);
+  renderShortcuts();
+  updateClock();
+  const banner = $('#load-error');
+  if (banner) {
+    banner.hidden = false;
+    $('#load-error-message').textContent = message;
+  }
+  setStatus(message, 'error');
+  updateSaveAvailability();
+}
+
+function loadSettings() {
+  chrome.storage.local.get('ayanamiSettings', (data) => {
+    if (chrome.runtime.lastError) {
+      showLoadError(`Could not read saved settings: ${chrome.runtime.lastError.message}`);
+      return;
+    }
     try {
       settings = settingsSession.replace(data.ayanamiSettings || DEFAULTS);
       settingsLoaded = true;
       loadFailed = false;
+      const banner = $('#load-error');
+      if (banner) banner.hidden = true;
       renderShortcuts();
       updateClock();
     } catch (error) {
-      loadFailed = true;
-      setStatus(`Saved settings could not be loaded: ${error.message}`);
+      showLoadError(`Saved settings could not be loaded: ${error.message}`);
+      return;
     }
-  }
-  updateSaveAvailability();
-});
+    updateSaveAvailability();
+  });
+}
+
+setActiveTab('shortcuts-panel');
+updateClock();
+updateSaveAvailability();
+setInterval(updateClock, 1000);
+$('#load-retry')?.addEventListener('click', loadSettings);
+loadSettings();
