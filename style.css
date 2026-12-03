@@ -401,3 +401,9 @@
 
 /* Keep focused fields clear of the sticky tab strip and action bar when the panel scrolls. */
 .settings-dashboard{scroll-padding-top:64px;scroll-padding-bottom:96px}
+
+/* Privacy notice: states the per-new-tab image fetches and that nothing is uploaded. */
+.privacy-note{
+  margin-top:14px;padding:11px 13px;border:1px solid rgba(180,220,255,.14);border-left:3px solid rgba(180,220,255,.5);
+  border-radius:9px;background:rgba(180,220,255,.05);color:rgba(229,238,255,.78)
+}

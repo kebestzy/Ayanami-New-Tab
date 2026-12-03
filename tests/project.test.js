@@ -140,3 +140,21 @@ test('dark favicons get a light halo so they stay legible on the wallpaper', () 
   assert.match(css, /\.shortcut-icon img\{[\s\S]{0,260}drop-shadow\(0 0 1px rgba\(255,255,255,\.95\)\)/);
   assert.match(css, /\.icon-preview\{[\s\S]{0,160}drop-shadow\(0 0 3px rgba\(255,255,255,\.4\)\)/);
 });
+
+test('manifest pins an explicit extension CSP without relaxing MV3 limits', () => {
+  const csp = manifest.content_security_policy.extension_pages;
+  assert.match(csp, /default-src 'self'/);
+  assert.match(csp, /script-src 'self'(;|$)/);
+  assert.match(csp, /img-src 'self' https: http: data:/);
+  assert.match(csp, /connect-src 'none'/);
+  assert.match(csp, /object-src 'none'/);
+  assert.match(csp, /base-uri 'none'/);
+  assert.doesNotMatch(csp, /unsafe-eval|unsafe-inline|\*\s*;|\*$/);
+});
+
+test('appearance discloses image fetches and that nothing is uploaded', () => {
+  assert.match(html, /id="privacy-note" class="section-note privacy-note"/);
+  assert.match(html, /no analytics, no third-party favicon proxy, and nothing is uploaded/);
+  assert.match(html, /Settings and backups never leave this browser profile/);
+  assert.match(css, /\.privacy-note\{/);
+});

@@ -13,5 +13,8 @@
     "48": "assets/icon48.png",
     "96": "assets/icon96.png",
     "128": "assets/icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: http: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'; worker-src 'none'"
   }
 }
