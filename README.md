@@ -1,1 +1,56 @@
-# Ayanami---New-Tab
+# Ayanami New Tab
+
+A clean, customizable new-tab page for Chromium browsers. Ayanami replaces the default new tab with a calm wallpaper, a live clock, web search, and quick links to your favorite sites.
+
+## Features
+
+- **Personal dashboard:** supplied wallpaper, date and live clock, search bar, and shortcut grid.
+- **Web search:** choose DuckDuckGo, Google, or Bing; enter a full `http://` or `https://` address to navigate directly.
+- **Custom shortcuts:** add, edit, remove, and reorder up to 12 site shortcuts.
+- **Automatic site icons:** shortcuts use the site's `/favicon.ico` when available. If it cannot load, show a generic globe or the shortcut's first letter. Local images and direct image URLs are also supported.
+- **Appearance controls:** adjust icon size, opacity, blur, and fit; shortcut backgrounds; search-bar appearance; accent color; hover effect; and wallpaper.
+- **Settings backup:** export and import validated JSON settings. Changes are edited as a draft and apply only when saved.
+- **Keyboard and motion support:** accessible settings tabs, visible keyboard focus, and reduced-motion preferences.
+
+## Install
+
+Ayanami is a developer-mode extension. It is not installed from the Chrome Web Store.
+
+1. Download this repository using **Code → Download ZIP** and extract it, or clone it with Git.
+2. Open the extensions page for your browser:
+   - Chrome or Chromium: `chrome://extensions`
+   - Brave: `brave://extensions`
+   - Edge: `edge://extensions`
+3. Turn on **Developer mode**.
+4. Select **Load unpacked** and choose the extracted repository folder containing `manifest.json`.
+5. Open a new tab. To apply an update, return to the extensions page and click **Reload** on Ayanami.
+
+Keep the extracted folder in place while using the unpacked extension.
+
+## Configure
+
+Open the settings button on the new-tab page to manage shortcuts, appearance, and backups. Shortcut edits remain a draft until saved; **Cancel** or **Escape** discards unsaved changes.
+
+Favicons are requested directly from each shortcut's own site at `/favicon.ico`; no third-party favicon proxy is used. Some sites use a different favicon location or block image loading, in which case the selected fallback is shown. You can choose a local icon or provide a direct image URL instead.
+
+## Privacy and permissions
+
+Ayanami requests the browser's `storage` permission to save settings locally with `chrome.storage.local`. It does not include analytics, tracking, remote scripts, or external font dependencies. Sites are contacted by the browser when loading their favicon or when you open a shortcut; an optional remote wallpaper or icon also loads from its specified URL.
+
+## Image limits
+
+- Local shortcut icons: PNG, JPEG, WebP, GIF, or SVG; up to 512 KB each.
+- Local wallpaper: PNG, JPEG, or WebP; up to 3 MB.
+- Total settings data is limited to a safe 7 MiB budget.
+
+## Development checks
+
+No package installation or build step is required. With Node.js installed, run:
+
+```sh
+node --check app.js
+node --check settings-core.js
+node --test tests/*.test.js
+```
+
+The extension uses Manifest V3 and plain HTML, CSS, and JavaScript.
