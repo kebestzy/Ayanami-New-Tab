@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ayanami — New Tab",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "A minimal Ayanami-inspired new tab with website favicons, shortcut fallbacks and dashboard settings.",
   "chrome_url_overrides": {
     "newtab": "index.html"

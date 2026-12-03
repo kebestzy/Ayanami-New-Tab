@@ -1,5 +1,5 @@
 AYANAMI — CHROMIUM NEW TAB
-Version 1.1.3
+Version 1.1.4
 
 Install (Chrome, Chromium, Brave, Edge):
 1. Extract ayanami-chromium.zip to a permanent folder.
@@ -33,3 +33,15 @@ Notes:
 - Run the local checks with `node --test tests/*.test.js`; no package installation or build step is required.
 
 UI updates in v1.1.3: site-derived shortcut favicons, generic offline fallback, and restored settings save budget import.
+
+Fixes in v1.1.4:
+- Closing Settings now repaints the page, so a change from another tab is never left stale.
+- A save that races another tab is reconciled instead of quietly overwriting it and locking Save.
+- A failed settings read now shows the default shortcuts plus a visible Retry banner.
+- Shortcut, wallpaper, remote-icon and size/opacity/blur fields are validated before saving, on a copy of the draft, and the panel holding the first invalid field is revealed.
+- Keyboard focus survives reorder, delete and save; the status line sits in the sticky action bar with red error styling.
+- Embedded-credential URLs (https://host@evil.example/) are rejected, and imported backups must use http(s) shortcut URLs.
+- Dark favicons get a light halo on the wallpaper, the letter fallback is styled, emoji initials stay intact, and a failing wallpaper returns to the default.
+- manifest declares an explicit extension CSP; the Appearance panel discloses per-new-tab image loading.
+
+After updating, open chrome://extensions and click Reload on Ayanami, then reload any open new-tab page.

@@ -158,3 +158,12 @@ test('appearance discloses image fetches and that nothing is uploaded', () => {
   assert.match(html, /Settings and backups never leave this browser profile/);
   assert.match(css, /\.privacy-note\{/);
 });
+
+test('documented version matches the manifest', () => {
+  const version = manifest.version.replaceAll('.', '\\.');
+  const txt = fs.readFileSync(path.join(root, 'README.txt'), 'utf8');
+  const md = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  assert.match(txt, new RegExp(`Version ${version}\\b`));
+  assert.match(md, new RegExp(`What's new in ${version}\\b`));
+  assert.match(txt, new RegExp(`v${version}\\b`));
+});

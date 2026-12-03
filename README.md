@@ -31,6 +31,18 @@ Ayanami is a developer-mode extension. It is not installed from the Chrome Web S
 
 Keep the extracted folder in place while using the unpacked extension.
 
+## What's new in 1.1.4
+
+- Settings stay in sync across tabs: closing the dialog repaints the page, and a save that races another tab is reconciled instead of silently overwriting it.
+- A failed settings read shows the default shortcuts plus a visible **Retry** banner.
+- Shortcut, wallpaper, remote-icon and size/opacity/blur fields are validated before saving, and the panel holding the first invalid field is revealed.
+- Keyboard focus survives reorder, delete and save.
+- Embedded-credential URLs such as `https://host@evil.example/` are rejected, and imported backups must use `http(s)` shortcut URLs.
+- Dark favicons get a light halo on the wallpaper; a failed wallpaper returns to the default.
+- The manifest declares an explicit extension CSP, and Appearance discloses per-new-tab image loading.
+
+Updating? Open the extensions page and click **Reload** on Ayanami, then reload any open new-tab page.
+
 ## Configure
 
 Open the settings button on the new-tab page to manage shortcuts, appearance, and backups. Shortcut edits remain a draft until saved; **Cancel** or **Escape** discards unsaved changes.
