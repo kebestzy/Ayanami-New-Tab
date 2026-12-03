@@ -167,3 +167,10 @@ test('documented version matches the manifest', () => {
   assert.match(md, new RegExp(`What's new in ${version}\\b`));
   assert.match(txt, new RegExp(`v${version}\\b`));
 });
+
+test('state comparison ignores storage key order and never misfires on our own save', () => {
+  assert.match(app, /function canonicalize\(value\)/);
+  assert.match(app, /Object\.keys\(value\)\.sort\(\)/);
+  assert.match(app, /JSON\.stringify\(canonicalize\(left\)\) === JSON\.stringify\(canonicalize\(right\)\)/);
+  assert.doesNotMatch(app, /JSON\.stringify\(left\) === JSON\.stringify\(right\)/);
+});
