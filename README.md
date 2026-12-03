@@ -2,6 +2,10 @@
 
 A clean, customizable new-tab page for Chromium browsers. Ayanami replaces the default new tab with a calm wallpaper, a live clock, web search, and quick links to your favorite sites.
 
+## Screenshot
+
+![Ayanami New Tab page](screenshots/ayanami-new-tab.png)
+
 ## Features
 
 - **Personal dashboard:** supplied wallpaper, date and live clock, search bar, and shortcut grid.

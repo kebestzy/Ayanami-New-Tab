@@ -57,6 +57,11 @@ test('save validates shortcut URLs and reports errors rather than filtering data
   assert.doesNotMatch(app, /shortcuts\.map\([\s\S]{0,500}?\.filter\(s\s*=>\s*safeUrl/);
 });
 
+test('README embeds the project screenshot from a tracked image asset', () => {
+  assert.match(fs.readFileSync(path.join(root, 'README.md'), 'utf8'), /!\[Ayanami New Tab page\]\(screenshots\/ayanami-new-tab\.png\)/);
+  assert.equal(fs.existsSync(path.join(root, 'screenshots', 'ayanami-new-tab.png')), true);
+});
+
 test('the restored page stylesheet contains its layout and full wallpaper treatment', () => {
   assert.ok(Buffer.byteLength(css, 'utf8') > 15_000, 'stylesheet must not be accidentally truncated');
   for (const selector of ['.stage{', '.clock{', '.search{', '.shortcuts{', '.footer{']) {
