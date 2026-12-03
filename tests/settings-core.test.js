@@ -99,3 +99,30 @@ test('accepts backup data URL only for the supported source and within limit', (
   backup.shortcuts[0].iconConfig = { ...backup.shortcuts[0].iconConfig, source: 'local', dataUrl: tinyPng };
   assert.equal(core.validateImportedSettings(backup).shortcuts[0].iconConfig.dataUrl, tinyPng);
 });
+
+test('URL policy rejects embedded credentials and keeps http(s) only', () => {
+  assert.equal(core.safeUrl('https://user:pass@example.com/bg.png'), null);
+  assert.equal(core.safeUrl('https://github.com@evil.example/'), null);
+  assert.equal(core.safeUrl('http://localhost:8080/path'), 'http://localhost:8080/path');
+  assert.equal(core.safeUrl('javascript:alert(1)'), null);
+});
+
+test('backup validation rejects unsafe shortcut URLs instead of filtering them', () => {
+  for (const url of ['javascript:alert(1)', 'example.com', 'https://user:pass@example.com/']) {
+    const backup = core.clone(core.DEFAULTS);
+    backup.shortcuts[0].url = url;
+    assert.throws(() => core.validateImportedSettings(backup), /must use HTTP or HTTPS/);
+  }
+  const empty = core.clone(core.DEFAULTS);
+  empty.shortcuts[0].url = '';
+  assert.equal(core.validateImportedSettings(empty).shortcuts[0].url, '');
+});
+
+test('normalization drops unsafe stored shortcut URLs instead of rendering them', () => {
+  const normalized = core.normalizeSettings({
+    ...core.clone(core.DEFAULTS),
+    shortcuts: [{ name: 'Credentialed', url: 'https://github.com@evil.example/' }]
+  });
+  assert.equal(normalized.shortcuts[0].url, '');
+  assert.equal(normalized.shortcuts[0].name, 'Credentialed');
+});

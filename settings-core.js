@@ -53,7 +53,9 @@
     if (typeof value !== 'string') return null;
     try {
       const url = new URL(value.trim());
-      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+      if (url.username || url.password) return null;
+      return url.href;
     } catch {
       return null;
     }
@@ -129,7 +131,7 @@
       if (config.source === 'url' && !config.url) config.source = 'favicon';
       return {
         name: (typeof shortcut.name === 'string' ? shortcut.name.trim() : '').slice(0, 24) || 'Shortcut',
-        url: typeof shortcut.url === 'string' ? shortcut.url.trim().slice(0, 2048) : '',
+        url: safeUrl(shortcut.url) || '',
         iconConfig: config
       };
     });
@@ -183,6 +185,9 @@
       if (!isRecord(shortcut)) throw new Error(`${path} must be an object.`);
       if (shortcut.name !== undefined && typeof shortcut.name !== 'string') throw new Error(`${path}.name must be text.`);
       if (shortcut.url !== undefined && typeof shortcut.url !== 'string') throw new Error(`${path}.url must be text.`);
+      if (shortcut.url !== undefined && shortcut.url !== '' && !safeUrl(shortcut.url)) {
+        throw new Error(`${path}.url must use HTTP or HTTPS without embedded credentials.`);
+      }
       if (shortcut.icon !== undefined && typeof shortcut.icon !== 'string') throw new Error(`${path}.icon must be text.`);
       const config = shortcut.iconConfig === undefined ? {} : shortcut.iconConfig;
       if (!isRecord(config)) throw new Error(`${path}.iconConfig must be an object.`);
