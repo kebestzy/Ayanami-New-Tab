@@ -10,7 +10,7 @@ A clean, customizable new-tab page for Chromium browsers. Ayanami replaces the d
 
 - **Personal dashboard:** supplied wallpaper, date and live clock, search bar, and shortcut grid.
 - **Web search:** choose DuckDuckGo, Google, or Bing; enter a full `http://` or `https://` address to navigate directly.
-- **Custom shortcuts:** add, edit, remove, and reorder up to 12 site shortcuts.
+- **Custom shortcuts:** a compact list of up to 12 shortcuts — click a name to edit it inline, drag to reorder, and open a row menu for icon options or removal.
 - **Automatic site icons:** shortcuts use the site's `/favicon.ico` when available. If it cannot load, show a generic globe or the shortcut's first letter. Local images and direct image URLs are also supported.
 - **Appearance controls:** adjust icon size, opacity, blur, and fit; shortcut backgrounds; search-bar appearance; accent color; hover effect; and wallpaper.
 - **Settings backup:** export and import validated JSON settings. Changes are edited as a draft and apply only when saved.
@@ -31,21 +31,20 @@ Ayanami is a developer-mode extension. It is not installed from the Chrome Web S
 
 Keep the extracted folder in place while using the unpacked extension.
 
-## What's new in 1.1.4
+## What's new in 1.2.0
 
-- Settings stay in sync across tabs: closing the dialog repaints the page, and a save that races another tab is reconciled instead of silently overwriting it.
-- A failed settings read shows the default shortcuts plus a visible **Retry** banner.
-- Shortcut, wallpaper, remote-icon and size/opacity/blur fields are validated before saving, and the panel holding the first invalid field is revealed.
-- Keyboard focus survives reorder, delete and save.
-- Embedded-credential URLs such as `https://host@evil.example/` are rejected, and imported backups must use `http(s)` shortcut URLs.
-- Dark favicons get a light halo on the wallpaper; a failed wallpaper returns to the default.
-- The manifest declares an explicit extension CSP, and Appearance discloses per-new-tab image loading.
-
-Updating? Open the extensions page and click **Reload** on Ayanami, then reload any open new-tab page.
+- Shortcut settings became a compact list: each row is one line with its icon, name and host instead of a full icon form.
+- Name and URL edit inline; **Customize icon** opens three source chips (Auto favicon / Image / Upload), style chips, and a **More options** section for size, opacity, blur, fit and fallback.
+- Reorder by dragging the handle, pressing the arrow keys on it, or using the row menu, which also holds **Remove**.
+- The search engine, clock format and labels controls are a single strip above the list.
+- For six shortcuts the panel is 420px tall with 18 visible controls, down from 2873px and 84 controls.
+- Saving still validates every shortcut and now uncollapses the row and field that needs attention.
 
 ## Configure
 
 Open the settings button on the new-tab page to manage shortcuts, appearance, and backups. Shortcut edits remain a draft until saved; **Cancel** or **Escape** discards unsaved changes.
+
+In **Shortcuts**, click a shortcut name to edit its name and URL, or drag its handle to reorder it. The row menu holds **Customize icon** (source, style, and advanced options) and **Remove shortcut**.
 
 Favicons are requested directly from each shortcut's own site at `/favicon.ico`; no third-party favicon proxy is used. Some sites use a different favicon location or block image loading, in which case the selected fallback is shown. You can choose a local icon or provide a direct image URL instead.
 

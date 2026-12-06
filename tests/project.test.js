@@ -39,7 +39,7 @@ test('settings dialog and tabs expose accessible relationships', () => {
 test('shortcuts use their website favicon with a generic local fallback', () => {
   assert.match(app, /iconConfig\.source === 'favicon'[\s\S]{0,100}faviconUrlFromShortcut\(item\.url\)/);
   assert.match(app, /\['favicon', 'Website favicon \(automatic\)'\]/);
-  assert.match(app, /\['builtin', 'Generic globe fallback'\]/);
+  assert.match(app, /\['builtin', 'Generic globe'\]/);
   assert.match(app, /iconConfig: \{ source: 'favicon'/);
   assert.match(app, /if \(iconConfig\.fallback === 'letter'\)/);
   assert.match(app, /image\.addEventListener\('error'/);
@@ -73,11 +73,13 @@ test('validation reveals the panel of the first invalid field', () => {
 });
 
 test('editor keeps keyboard focus through reorder, delete and save', () => {
-  assert.match(app, /const movedButtonDisabled = to \+ delta < 0 \|\| to \+ delta >= draftSettings\.shortcuts\.length/);
-  assert.match(app, /const control = movedButtonDisabled \? \(delta < 0 \? 'move-down' : 'move-up'\)/);
+  assert.match(app, /function moveShortcut\(item, delta\)/);
+  assert.match(app, /renderEditor\(\{ key, control: 'drag' \}\)/);
   assert.match(app, /const fallbackIndex = Math\.min\(index, draftSettings\.shortcuts\.length - 1\)/);
   assert.match(app, /const restoreFocus = document\.activeElement === saveButton/);
   assert.match(app, /if \(restoreFocus\) saveButton\?\.focus\(\)/);
+  assert.match(app, /row\.querySelector\(`\[data-editor-control="\$\{control\}"\]`\)\?\.focus\(\)/);
+  assert.match(app, /setRowMode\(row, 'editing', \{ focus: false \}\)/);
 });
 
 test('status sits inside the sticky action bar with an error style', () => {
@@ -87,9 +89,24 @@ test('status sits inside the sticky action bar with an error style', () => {
   assert.match(app, /status\.classList\.toggle\('is-error', kind === 'error'\)/);
 });
 
+test('shortcut settings stay collapsed to one compact row until requested', () => {
+  assert.match(html, /<ol id="shortcut-editor" class="shortcut-list"><\/ol>/);
+  assert.match(html, /id="shortcut-count" class="shortcut-count">0 of 12</);
+  assert.match(html, /id="shortcut-announcer" class="sr-only" role="status" aria-live="polite"/);
+  assert.match(html, /<div class="basics-strip" role="group" aria-label="New tab basics">/);
+  assert.match(app, /data-part="customize"/);
+  assert.match(app, /customize\.hidden = true/);
+  assert.match(app, /data-chip="source"/);
+  assert.match(app, /function setRowMode\(row, mode, \{ focus = true \} = \{\}\)/);
+  assert.match(app, /function revealField\(input\)/);
+  assert.match(css, /\.shortcut-item\{[\s\S]{0,160}grid-template-columns:20px 28px minmax\(0,1fr\) 32px/);
+  assert.match(css, /\.item-customize\{[\s\S]{0,140}grid-column:1\/-1/);
+  assert.doesNotMatch(css, /\.shortcut-editor-row\{/);
+});
+
 test('panel headings use real heading elements and ranges expose value text', () => {
-  assert.doesNotMatch(html, /<label>Shortcut manager<\/label>/);
-  assert.match(html, /<h3 class="shortcut-heading-title">Shortcut manager<\/h3>/);
+  assert.doesNotMatch(html, /<label>Shortcuts<\/label>/);
+  assert.match(html, /<h3 class="shortcut-heading-title">Shortcuts<\/h3>/);
   assert.match(html, /<h3 class="heading-title">Reset defaults<\/h3>/);
   assert.match(app, /input\.setAttribute\('aria-valuetext'/);
 });
@@ -138,7 +155,7 @@ test('storage read failures render defaults behind a retryable banner', () => {
 
 test('dark favicons get a light halo so they stay legible on the wallpaper', () => {
   assert.match(css, /\.shortcut-icon img\{[\s\S]{0,260}drop-shadow\(0 0 1px rgba\(255,255,255,\.95\)\)/);
-  assert.match(css, /\.icon-preview\{[\s\S]{0,160}drop-shadow\(0 0 3px rgba\(255,255,255,\.4\)\)/);
+  assert.match(css, /\.item-icon \.shortcut-icon img,[\s\S]{0,80}width:22px!important;height:22px!important/);
 });
 
 test('manifest pins an explicit extension CSP without relaxing MV3 limits', () => {

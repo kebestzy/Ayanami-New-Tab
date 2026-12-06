@@ -41,15 +41,25 @@
   <dialog id="settings" class="settings settings-dashboard" aria-labelledby="settings-title" aria-describedby="settings-description">
     <form method="dialog" class="settings-head"><div><p class="eyebrow">AYANAMI · PREFERENCES</p><h2 id="settings-title">Settings</h2><p id="settings-description" class="dashboard-intro">Manage shortcuts, icons, and appearance. Your home page layout stays unchanged.</p></div><button id="close-settings" type="button" class="close" aria-label="Close settings">×</button></form>
     <nav class="dashboard-tabs" role="tablist" aria-label="Settings sections">
-      <button id="shortcuts-tab" type="button" role="tab" class="dashboard-tab active" aria-selected="true" aria-controls="shortcuts-panel" tabindex="0" data-panel="shortcuts-panel">Shortcuts & icons</button>
+      <button id="shortcuts-tab" type="button" role="tab" class="dashboard-tab active" aria-selected="true" aria-controls="shortcuts-panel" tabindex="0" data-panel="shortcuts-panel">Shortcuts</button>
       <button id="appearance-tab" type="button" role="tab" class="dashboard-tab" aria-selected="false" aria-controls="appearance-panel" tabindex="-1" data-panel="appearance-panel">Appearance</button>
       <button id="data-tab" type="button" role="tab" class="dashboard-tab" aria-selected="false" aria-controls="data-panel" tabindex="-1" data-panel="data-panel">Backup & data</button>
     </nav>
     <section id="shortcuts-panel" class="dashboard-panel active" role="tabpanel" aria-labelledby="shortcuts-tab">
-      <div class="setting-row"><div><label for="engine">Search engine</label><p>Choose where searches go.</p></div><select id="engine"><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select></div>
-      <div class="setting-row"><div><label for="clock-format">Clock format</label><p>12-hour or 24-hour time.</p></div><select id="clock-format"><option value="24">24-hour</option><option value="12">12-hour</option></select></div>
-      <div class="setting-row"><div><label for="labels">Shortcut labels</label><p>Show names under shortcut icons.</p></div><input id="labels" type="checkbox" checked></div>
-      <div class="settings-shortcuts"><div class="shortcut-heading"><div><h3 class="shortcut-heading-title">Shortcut manager</h3><p>Edit links and customize each icon individually.</p></div><button id="add-shortcut" type="button" class="add">+ Add</button></div><div id="shortcut-editor" class="editor-list"></div></div>
+      <div class="basics-strip" role="group" aria-label="New tab basics">
+        <label class="basics-field" title="Choose where searches go"><span>Search</span><select id="engine" aria-label="Search engine"><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select></label>
+        <label class="basics-field" title="12-hour or 24-hour time"><span>Clock</span><select id="clock-format" aria-label="Clock format"><option value="24">24-hour</option><option value="12">12-hour</option></select></label>
+        <label class="basics-field" title="Show names under shortcut icons"><input id="labels" type="checkbox" checked><span>Labels</span></label>
+      </div>
+      <div class="shortcut-toolbar">
+        <div class="shortcut-toolbar-head">
+          <h3 class="shortcut-heading-title">Shortcuts</h3>
+          <p class="shortcut-toolbar-note">Click a name to edit · drag <span aria-hidden="true">⠿</span> to reorder</p>
+        </div>
+        <div class="shortcut-toolbar-actions"><span id="shortcut-count" class="shortcut-count">0 of 12</span><button id="add-shortcut" type="button" class="add">+ Add</button></div>
+      </div>
+      <ol id="shortcut-editor" class="shortcut-list"></ol>
+      <p id="shortcut-announcer" class="sr-only" role="status" aria-live="polite"></p>
     </section>
     <section id="appearance-panel" class="dashboard-panel" role="tabpanel" aria-labelledby="appearance-tab" hidden>
       <p class="section-note">These controls are separate from icon styling. Default values preserve the current home page appearance.</p>

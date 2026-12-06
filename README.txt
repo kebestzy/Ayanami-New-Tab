@@ -1,5 +1,5 @@
 AYANAMI — CHROMIUM NEW TAB
-Version 1.1.4
+Version 1.2.0
 
 Install (Chrome, Chromium, Brave, Edge):
 1. Extract ayanami-chromium.zip to a permanent folder.
@@ -13,8 +13,8 @@ This is an unpacked developer extension. Keep the extracted folder in place; Chr
 Features:
 - Preserves the existing Ayanami new-tab layout, supplied wallpaper, clock, search bar and default shortcut set.
 - Search with DuckDuckGo, Google or Bing; direct http(s) URLs can also be opened.
-- Dashboard with shortcut add/edit/delete/reorder (up/down).
-- Per-shortcut icon source: the website favicon derived from the shortcut URL, a local image file, or a direct image URL.
+- Dashboard with a one-line-per-shortcut list: click a name to edit, drag the handle (or press ↑/↓ on it) to reorder, and use the row menu to remove.
+- Per-shortcut icon source on demand: Auto favicon, Image URL, or Upload, with size/opacity/blur/fit/fallback behind “More options”.
 - Icon style: original colors, monochrome grey-blue, or Ayanami blue tint.
 - Per-icon size, opacity, blur, contain/cover fit, and generic globe or first-letter fallback when an image cannot load.
 - Separate shortcut background opacity/blur/radius and search-bar opacity/blur.
@@ -32,16 +32,13 @@ Notes:
 - Settings and imported images are stored locally by the browser; backup is recommended before moving or resetting the extension.
 - Run the local checks with `node --test tests/*.test.js`; no package installation or build step is required.
 
-UI updates in v1.1.3: site-derived shortcut favicons, generic offline fallback, and restored settings save budget import.
-
-Fixes in v1.1.4:
-- Closing Settings now repaints the page, so a change from another tab is never left stale.
-- A save that races another tab is reconciled instead of quietly overwriting it and locking Save.
-- A failed settings read now shows the default shortcuts plus a visible Retry banner.
-- Shortcut, wallpaper, remote-icon and size/opacity/blur fields are validated before saving, on a copy of the draft, and the panel holding the first invalid field is revealed.
-- Keyboard focus survives reorder, delete and save; the status line sits in the sticky action bar with red error styling.
-- Embedded-credential URLs (https://host@evil.example/) are rejected, and imported backups must use http(s) shortcut URLs.
-- Dark favicons get a light halo on the wallpaper, the letter fallback is styled, emoji initials stay intact, and a failing wallpaper returns to the default.
-- manifest declares an explicit extension CSP; the Appearance panel discloses per-new-tab image loading.
+Changes in v1.2.0 (shortcut settings redesign):
+- Shortcut settings are now a compact list: one 44px row per shortcut shows its icon, name and host.
+- Name and URL are edited inline on the row; icon source, style and advanced icon fields open only when requested.
+- Reorder with the drag handle, the arrow keys on the handle, or the row menu; remove from the same menu.
+- Search engine, clock format and labels moved into a single one-line strip above the list.
+- The Shortcuts panel went from 2873px to 420px tall for six shortcuts, and from 84 always-visible controls to 18 (3 per row).
+- Validation still runs before saving and now reveals the collapsed row and field that needs attention.
+- No storage-schema change: existing settings and backups load unchanged.
 
 After updating, open chrome://extensions and click Reload on Ayanami, then reload any open new-tab page.
