@@ -256,6 +256,11 @@
   box-shadow:0 5px 16px rgba(0,0,0,.12)!important;
   backdrop-filter:blur(var(--shortcut-blur,0px));-webkit-backdrop-filter:blur(var(--shortcut-blur,0px))
 }
+/* The whole bar is a text target: the input fills its height and a pointerdown
+   handler on the form forwards clicks from the icon and padding to the input. */
+.search{cursor:text}
+.search input{height:100%}
+.search-submit{cursor:pointer}
 .search{
   background:var(--search-bg,rgba(255,255,255,.075));
   border-color:color-mix(in srgb,var(--accent,#b4dcff) 62%,transparent);

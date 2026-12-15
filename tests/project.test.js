@@ -46,6 +46,17 @@ test('shortcuts use their website favicon with a generic local fallback', () => 
   assert.doesNotMatch(app, /const iconPaths\s*=/);
 });
 
+test('the whole search bar focuses the input on click', () => {
+  assert.match(app, /const searchForm = \$\('#search-form'\)/);
+  assert.match(app, /searchForm\.addEventListener\('pointerdown'/);
+  assert.match(app, /if \(event\.target\.closest\('\.search-submit'\)\) return;/);
+  assert.match(app, /if \(document\.activeElement === searchInput\) return;/);
+  assert.match(app, /searchInput\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(app, /searchInput\.setSelectionRange\(end, end\)/);
+  assert.match(css, /\.search\{cursor:text\}/);
+  assert.match(css, /\.search input\{height:100%\}/);
+});
+
 test('keyboard focus is visible and motion preference is respected', () => {
   assert.match(css, /\.shortcut:focus-visible\s*\{[^}]*outline:/s);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);

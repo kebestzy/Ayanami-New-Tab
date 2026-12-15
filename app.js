@@ -1165,7 +1165,20 @@ function onWallpaperFileChange() {
   reader.readAsDataURL(file);
 }
 
-$('#search-form').addEventListener('submit', (event) => {
+const searchForm = $('#search-form');
+const searchInput = $('#query');
+
+searchForm.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return;
+  if (event.target.closest('.search-submit')) return;
+  if (event.target === searchInput) return;
+  if (document.activeElement === searchInput) return;
+  searchInput.focus({ preventScroll: true });
+  const end = searchInput.value.length;
+  searchInput.setSelectionRange(end, end);
+});
+
+searchForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const query = $('#query').value.trim();
   if (!query) return;
